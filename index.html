@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Icons Stagger Hover</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 1. SETTINGS & RESET --- */
+        :root {
+            --ease-smooth: cubic-bezier(0.165, 0.84, 0.44, 1); /* Very Smooth Easing */
+            --anim-duration: 0.5s;
+            --accent-color: #ff3333; /* Red accent color */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0a0a0a; /* Slightly deeper black */
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            /* cursor: none; REMOVED - Default cursor is now visible */
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 1400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 50px;
+        }
+
+        /* --- 2. IMAGE GRID --- */
+        .image-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            height: 250px; /* Fixed height container */
+            padding: 0 20px;
+            z-index: 20; /* Keep images above text */
+        }
+
+        .image-item {
+            position: relative;
+            width: 90px;  /* Slightly larger base size */
+            height: 90px;
+            border-radius: 12px; /* Softer corners */
+            overflow: hidden;
+            will-change: width, height, opacity, filter, transform;
+            transition: 
+                width var(--anim-duration) var(--ease-smooth),
+                height var(--anim-duration) var(--ease-smooth),
+                filter var(--anim-duration) var(--ease-smooth),
+                opacity var(--anim-duration) var(--ease-smooth),
+                transform var(--anim-duration) var(--ease-smooth),
+                box-shadow var(--anim-duration) var(--ease-smooth);
+            filter: grayscale(100%) brightness(0.8);
+            opacity: 0.6;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform: scale(1.1); /* Slight zoom for parallax effect */
+            transition: transform var(--anim-duration) var(--ease-smooth);
+        }
+
+        /* Active State */
+        .image-item.active {
+            width: 200px;
+            height: 250px;
+            filter: grayscale(0%) brightness(1);
+            opacity: 1;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7);
+            transform: translateY(-10px); /* Slight lift */
+            z-index: 10;
+        }
+        
+        .image-item.active img {
+             transform: scale(1); /* Zoom out on hover */
+        }
+
+
+        /* --- 3. TEXT AREA --- */
+        .text-area {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* SHARED DYNAMIC NAME STYLES */
+        .dynamic-name {
+            font-size: 9vw;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            line-height: 0.9;
+            position: absolute;
+            top: 0;
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            overflow: hidden; /* Ensures text staggers cleanly */
+        }
+
+        /* Default "ANIME ICONS" (White) */
+        .dynamic-name.default {
+            color: #ffffff;
+            z-index: 5;
+        }
+
+        /* Active Names (Red) */
+        .dynamic-name.active-name {
+            color: var(--accent-color);
+            z-index: 6;
+            /* text-shadow: 0 0 20px rgba(255, 51, 51, 0.3); REMOVED GLOW */
+        }
+
+        /* Letter Animation Logic */
+        .dynamic-name span.letter {
+            display: inline-block;
+            transform: translateY(140%) skewY(10deg); /* Start hidden below and skewed */
+            opacity: 0;
+            will-change: transform, opacity;
+            transition: transform 0.5s var(--ease-smooth), opacity 0.4s ease;
+            transition-delay: calc(0.03s * var(--delay)); 
+        }
+
+        /* Visible State */
+        .dynamic-name.visible span.letter {
+            transform: translateY(0) skewY(0deg);
+            opacity: 1;
+        }
+
+        /* Dynamic Role */
+        .dynamic-role {
+            margin-top: 11vw;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #e0e0e0;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.4s var(--ease-smooth);
+            position: absolute;
+        }
+
+        @media(min-width: 1000px) { .dynamic-role { margin-top: 140px; } }
+
+        .dynamic-role.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- 4. SMOOTH CURSOR FOLLOWER --- */
+        .cursor-follower {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 80px;
+            height: 80px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0);
+            transition: opacity 0.3s ease, transform 0.3s var(--ease-smooth);
+            mix-blend-mode: exclusion; 
+        }
+
+        .cursor-follower.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        .cursor-arrow {
+            width: 24px;
+            height: 24px;
+            stroke: white; /* Changed to stroke for the arrow icon */
+            transform: rotate(-45deg); /* Rotate for arrow look */
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .image-row { height: auto; flex-wrap: wrap; justify-content: center; gap: 15px;}
+            .image-item { width: 80px; height: 100px; opacity: 1; filter: grayscale(0%); transform: none;}
+            .image-item img { transform: scale(1); }
+            .image-item.active { width: 80px; height: 100px; transform: none; box-shadow: none;} 
+            .dynamic-name { font-size: 15vw; }
+            .dynamic-role { margin-top: 16vw; font-size: 1.2rem;}
+            .cursor-follower { display: none; }
+            body { overflow-y: auto; height: auto; padding: 50px 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cursor-follower" id="cursor">
+       <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+           <path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+       </svg>
+    </div>
+
+    <div class="container" id="main-container">
+        <div class="image-row">
+            <div class="image-item" data-name="KANEKI" data-role="Tokyo Ghoul">
+                <img src="https://i.pinimg.com/736x/86/21/dc/8621dcc90df23c7c7ca348fd7d639262.jpg" alt="Ken Kaneki">
+            </div>
+            <div class="image-item" data-name="KUROSAKI" data-role="Bleach">
+                <img src="https://i.pinimg.com/736x/3f/46/c8/3f46c867f50b386b761e25ca5edf7e65.jpg" alt="Ichigo Kurosaki">
+            </div>
+            <div class="image-item" data-name="EREN" data-role="Attack on Titan">
+                <img src="https://i.pinimg.com/736x/3b/33/47/3b3347c6e29f5b364d7b671b6a799943.jpg" alt="Eren Yeager">
+            </div>
+             <div class="image-item" data-name="GOJO" data-role="Jujutsu Kaisen">
+                <img src="https://i.pinimg.com/736x/31/c5/a4/31c5a47a5bf5e266d04b2941c9ebe0e3.jpg" alt="Satoru Gojo">
+            </div>
+             <div class="image-item" data-name="NARUTO" data-role="Naruto Shippuden">
+                <img src="https://i.pinimg.com/1200x/24/7b/97/247b97b8f8ceed9c89357c2a65fc16ba.jpg" alt="Naruto Uzumaki">
+            </div>
+             <div class="image-item" data-name="LEVI" data-role="Humanity's Strongest">
+                <img src="https://i.pinimg.com/736x/6f/89/f6/6f89f68959c52b71831fc26743509697.jpg" alt="Levi Ackerman">
+
+            </div>
+        </div>
+
+        <div class="text-area" id="text-area">
+            </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const textArea = document.getElementById('text-area');
+            const images = document.querySelectorAll('.image-item');
+            const cursor = document.getElementById('cursor');
+
+            // --- HELPER: Create Staggered Text HTML ---
+            function createStaggeredText(text, className, index = null) {
+                const el = document.createElement('h1');
+                el.classList.add('dynamic-name', className);
+                if (index !== null) el.dataset.index = index;
+
+                const center = (text.length - 1) / 2;
+                let html = '';
+                text.split('').forEach((char, i) => {
+                    const delay = Math.abs(i - center); 
+                    html += `<span class="letter" style="--delay:${delay}">${char}</span>`;
+                });
+                el.innerHTML = html;
+                return el;
+            }
+
+            // --- 1. SETUP: Create Main Title Text ---
+            const defaultTitleStr = "ANIME ICONS"; 
+            const membersEl = createStaggeredText(defaultTitleStr, "default");
+            membersEl.classList.add('visible'); // Initially visible
+            textArea.appendChild(membersEl);
+
+            // --- 2. SETUP: Create Image Names & Roles ---
+            images.forEach((img, index) => {
+                const name = img.dataset.name;
+                const role = img.dataset.role;
+
+                // Name (Red)
+                const nameEl = createStaggeredText(name, "active-name", index);
+                textArea.appendChild(nameEl);
+
+                // Role
+                const roleEl = document.createElement('div');
+                roleEl.classList.add('dynamic-role');
+                roleEl.dataset.index = index;
+                roleEl.innerText = role;
+                textArea.appendChild(roleEl);
+            });
+
+            // --- 3. CURSOR MOVEMENT ---
+            let mouse = { x: 0, y: 0 };
+            let pos = { x: 0, y: 0 };
+            
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+
+            const loop = () => {
+                // Slower ease for more cinematic feel
+                pos.x += (mouse.x - pos.x) * 0.12; 
+                pos.y += (mouse.y - pos.y) * 0.12;
+                cursor.style.left = `${pos.x}px`;
+                cursor.style.top = `${pos.y}px`;
+                requestAnimationFrame(loop);
+            };
+            loop();
+
+
+            // --- 4. HOVER LOGIC ---
+            let leaveTimeout; 
+
+            images.forEach((img, index) => {
+                img.addEventListener('mouseenter', () => {
+                    // Prevent default text from showing if moving quickly
+                    if(leaveTimeout) clearTimeout(leaveTimeout);
+
+                    // Cursor Active
+                    cursor.classList.add('active');
+
+                    // Highlight Image
+                    images.forEach(i => i.classList.remove('active'));
+                    img.classList.add('active');
+
+                    // --- SWITCH TEXT ---
+                    // 1. Hide Default Title
+                    membersEl.classList.remove('visible');
+                    
+                    // 2. Hide all other Names/Roles
+                    document.querySelectorAll('.active-name').forEach(el => el.classList.remove('visible'));
+                    document.querySelectorAll('.dynamic-role').forEach(el => el.classList.remove('visible'));
+
+                    // 3. Show Target Name/Role
+                    const targetName = document.querySelector(`.active-name[data-index="${index}"]`);
+                    const targetRole = document.querySelector(`.dynamic-role[data-index="${index}"]`);
+                    
+                    if(targetName) targetName.classList.add('visible');
+                    if(targetRole) targetRole.classList.add('visible');
+                });
+
+                img.addEventListener('mouseleave', () => {
+                    // Grace period: Wait 50ms before resetting
+                    leaveTimeout = setTimeout(() => {
+                        cursor.classList.remove('active');
+                        img.classList.remove('active');
+
+                        // Hide Active Name/Role
+                        document.querySelectorAll('.active-name').forEach(el => el.classList.remove('visible'));
+                        document.querySelectorAll('.dynamic-role').forEach(el => el.classList.remove('visible'));
+
+                        // Show Default Title again
+                        membersEl.classList.add('visible');
+                    }, 50);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
